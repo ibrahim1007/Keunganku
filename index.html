@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keuangan - Apple Style</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Tesseract.js untuk OCR (Membaca teks dari gambar) -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <style>
+        /* Menggunakan sistem font Apple (San Francisco) sebagai default */
+        @supports (font: -apple-system-body) and (-webkit-appearance: none) {
+            html { font: -apple-system-body; }
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f5f5f7; /* Warna background khas Apple */
+            color: #1d1d1f;
+        }
+        
+        /* Glassmorphism untuk Navbar */
+        .apple-nav {
+            background-color: rgba(255, 255, 255, 0.72);
+            backdrop-filter: saturate(180%) blur(20px);
+            -webkit-backdrop-filter: saturate(180%) blur(20px);
+        }
+
+        /* Styling kustom untuk scrollbar agar lebih rapi */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #d2d2d7;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #86868b;
+        }
+
+        /* Transisi halus */
+        .smooth-transition {
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        
+        /* Hide default file input */
+        input[type="file"] {
+            display: none;
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen pb-20">
+
+    <!-- Apple Style Header -->
+    <nav class="apple-nav fixed top-0 w-full z-50 border-b border-gray-200/50">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-12">
+                <div class="flex items-center gap-2">
+                    <!-- Apple-like Icon (Wallet/Finance concept) -->
+                    <svg class="w-5 h-5 text-gray-800" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
+                    </svg>
+                    <span class="font-semibold text-sm tracking-wide text-gray-800">KeuanganKu</span>
+                </div>
+                <div class="hidden md:flex space-x-8 text-xs font-medium tracking-wide text-gray-600">
+                    <a href="#dashboard" class="hover:text-black smooth-transition">Ringkasan</a>
+                    <a href="#tambah" class="hover:text-black smooth-transition">Tambah Data</a>
+                    <a href="#riwayat" class="hover:text-black smooth-transition">Riwayat</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="pt-24 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <!-- Header Judul -->
+        <div class="text-center mb-12">
+            <h1 class="text-4xl md:text-5xl font-bold tracking-tight mb-3">Keuangan Anda.</h1>
+            <p class="text-xl text-gray-500 font-medium">Tertata rapi, transparan, dan mudah dipahami.</p>
+        </div>
+
+        <!-- Dashboard & Statistik -->
+        <section id="dashboard" class="mb-12">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <!-- Saldo Card -->
+                <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 flex flex-col justify-center items-center smooth-transition hover:shadow-md">
+                    <span class="text-sm font-semibold text-gray-500 mb-1">Total Saldo</span>
+                    <h2 id="total-saldo" class="text-3xl font-bold text-gray-900">Rp 0</h2>
+                </div>
+                <!-- Pemasukan Card -->
+                <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 flex flex-col justify-center items-center smooth-transition hover:shadow-md">
+                    <span class="text-sm font-semibold text-gray-500 mb-1">Pemasukan</span>
+                    <h2 id="total-pemasukan" class="text-3xl font-bold text-[#34c759]">Rp 0</h2> <!-- Apple Green -->
+                </div>
+                <!-- Pengeluaran Card -->
+                <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 flex flex-col justify-center items-center smooth-transition hover:shadow-md">
+                    <span class="text-sm font-semibold text-gray-500 mb-1">Pengeluaran</span>
+                    <h2 id="total-pengeluaran" class="text-3xl font-bold text-[#ff3b30]">Rp 0</h2> <!-- Apple Red -->
+                </div>
+            </div>
+
+            <!-- Diagram Lingkaran -->
+            <div class="bg-white rounded-3xl p-8 shadow-sm border border-gray-100 flex flex-col items-center">
+                <h3 class="text-lg font-semibold mb-6 text-gray-800">Statistik Keuangan</h3>
+                <div class="w-full max-w-[300px] aspect-square relative">
+                    <canvas id="financeChart"></canvas>
+                    <div id="empty-chart-msg" class="absolute inset-0 flex items-center justify-center text-gray-400 text-sm font-medium">
+                        Belum ada data
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Form Tambah Data -->
+        <section id="tambah" class="mb-12">
+            <div class="bg-white rounded-3xl p-8 shadow-sm border border-gray-100">
+                <h3 class="text-2xl font-bold mb-6 text-gray-900 tracking-tight">Catat Transaksi Baru</h3>
+                
+                <form id="form-transaksi" class="space-y-6">
+                    
+                    <!-- Pilihan Mode Input -->
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Mode Pencatatan</label>
+                        <div class="flex p-1 bg-gray-100 rounded-xl">
+                            <label class="flex-1 text-center">
+                                <input type="radio" name="mode-input" value="scan" class="peer hidden" checked>
+                                <div class="cursor-pointer py-2 rounded-lg text-sm font-medium text-gray-500 peer-checked:bg-white peer-checked:text-black peer-checked:shadow-sm smooth-transition">
+                                    Scan Struk
+                                </div>
+                            </label>
+                            <label class="flex-1 text-center">
+                                <input type="radio" name="mode-input" value="manual" class="peer hidden">
+                                <div class="cursor-pointer py-2 rounded-lg text-sm font-medium text-gray-500 peer-checked:bg-white peer-checked:text-black peer-checked:shadow-sm smooth-transition">
+                                    Catat Manual
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Upload Foto -->
+                    <div id="section-upload">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Foto Struk / Nota <span class="text-red-500">*</span></label>
+                        <label id="upload-container" class="flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-gray-300 rounded-2xl cursor-pointer bg-gray-50 hover:bg-gray-100 smooth-transition overflow-hidden relative">
+                            <div id="upload-placeholder" class="flex flex-col items-center justify-center pt-5 pb-6">
+                                <svg class="w-8 h-8 text-gray-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                                <p class="mb-2 text-sm text-gray-500"><span class="font-semibold">Klik untuk unggah</span> atau seret foto</p>
+                                <p class="text-xs text-gray-400">PNG, JPG, JPEG</p>
+                            </div>
+                            <!-- Image Preview -->
+                            <img id="image-preview" class="absolute inset-0 w-full h-full object-cover hidden" alt="Preview Struk">
+                            <input id="input-foto" type="file" accept="image/*" />
+                        </label>
+                        <p id="error-foto" class="text-xs text-red-500 mt-1 hidden">Struk wajib diunggah pada mode Scan.</p>
+                    </div>
+
+                    <!-- Pilihan Tipe Transaksi (Segmented Control style) -->
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Jenis Transaksi</label>
+                        <div class="flex p-1 bg-gray-100 rounded-xl">
+                            <label class="flex-1 text-center">
+                                <input type="radio" name="tipe" value="pemasukan" class="peer hidden" required checked>
+                                <div class="cursor-pointer py-2 rounded-lg text-sm font-medium text-gray-500 peer-checked:bg-white peer-checked:text-black peer-checked:shadow-sm smooth-transition">
+                                    Pemasukan
+                                </div>
+                            </label>
+                            <label class="flex-1 text-center">
+                                <input type="radio" name="tipe" value="pengeluaran" class="peer hidden" required>
+                                <div class="cursor-pointer py-2 rounded-lg text-sm font-medium text-gray-500 peer-checked:bg-white peer-checked:text-black peer-checked:shadow-sm smooth-transition">
+                                    Pengeluaran
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Nominal -->
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <label class="block text-sm font-semibold text-gray-700">Nominal (Rp) <span class="text-red-500">*</span></label>
+                                <span id="ocr-status" class="text-xs font-medium text-[#007aff] hidden flex items-center gap-1">
+                                    <svg class="animate-spin h-3 w-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                                    Memindai struk...
+                                </span>
+                            </div>
+                            <input type="number" id="input-nominal" min="1" placeholder="Contoh: 50000"
+                                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-[#007aff] focus:border-transparent outline-none bg-gray-50 focus:bg-white smooth-transition disabled:opacity-50 disabled:cursor-not-allowed">
+                            <p id="error-nominal" class="text-xs text-red-500 mt-1 hidden">Nominal tidak boleh kosong.</p>
+                        </div>
+                        
+                        <!-- Kategori -->
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Kategori / Keterangan <span class="text-red-500">*</span></label>
+                            <input type="text" id="input-kategori" placeholder="Contoh: Makan Siang, Gaji, dll"
+                                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-[#007aff] focus:border-transparent outline-none bg-gray-50 focus:bg-white smooth-transition">
+                            <p id="error-kategori" class="text-xs text-red-500 mt-1 hidden">Kategori wajib diisi.</p>
+                        </div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" class="w-full bg-[#007aff] hover:bg-[#006ee6] text-white font-semibold py-3 px-4 rounded-xl shadow-sm smooth-transition active:scale-[0.98]">
+                        Simpan Transaksi
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- Tabel Riwayat -->
+        <section id="riwayat">
+            <div class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
+                <div class="px-8 py-6 border-b border-gray-100 flex justify-between items-center">
+                    <h3 class="text-xl font-bold text-gray-900 tracking-tight">Riwayat Transaksi</h3>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-gray-50/50 text-xs uppercase tracking-wider text-gray-500 border-b border-gray-100">
+                                <th class="px-8 py-4 font-semibold">Tanggal Simpan</th>
+                                <th class="px-8 py-4 font-semibold">Tanggal Struk</th>
+                                <th class="px-8 py-4 font-semibold">Struk/Nota</th>
+                                <th class="px-8 py-4 font-semibold">Kategori</th>
+                                <th class="px-8 py-4 font-semibold">Tipe</th>
+                                <th class="px-8 py-4 font-semibold text-right">Nominal</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabel-body" class="divide-y divide-gray-100 text-sm">
+                            <!-- Data akan di-render di sini oleh JavaScript -->
+                            <tr>
+                                <td colspan="6" class="px-8 py-12 text-center text-gray-400 font-medium">
+                                    Belum ada transaksi yang dicatat.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modal Preview Gambar Membesar -->
+    <div id="image-modal" class="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4 opacity-0 smooth-transition">
+        <div class="relative max-w-3xl w-full">
+            <button id="close-modal" class="absolute -top-12 right-0 text-white hover:text-gray-300 p-2">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+            <img id="modal-image" src="" class="w-full h-auto max-h-[80vh] object-contain rounded-xl shadow-2xl">
+        </div>
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // State Management
+        let transaksiData = [];
+        let financeChart = null;
+        let tanggalStrukOcr = "-";
+
+        // Elements
+        const formTransaksi = document.getElementById('form-transaksi');
+        const inputFoto = document.getElementById('input-foto');
+        const imagePreview = document.getElementById('image-preview');
+        const uploadPlaceholder = document.getElementById('upload-placeholder');
+        const uploadContainer = document.getElementById('upload-container');
+        const sectionUpload = document.getElementById('section-upload');
+        const inputNominal = document.getElementById('input-nominal');
+        const inputKategori = document.getElementById('input-kategori');
+        const ocrStatus = document.getElementById('ocr-status');
+        const tabelBody = document.getElementById('tabel-body');
+        const modeInputs = document.querySelectorAll('input[name="mode-input"]');
+        
+        // Modal Elements
+        const imageModal = document.getElementById('image-modal');
+        const modalImage = document.getElementById('modal-image');
+        const closeModal = document.getElementById('close-modal');
+
+        // Logic toggle mode
+        modeInputs.forEach(input => {
+            input.addEventListener('change', (e) => {
+                if(e.target.value === 'manual') {
+                    sectionUpload.classList.add('hidden');
+                    ocrStatus.classList.add('hidden');
+                    inputNominal.disabled = false;
+                    tanggalStrukOcr = "-";
+                    clearError(uploadContainer, 'error-foto');
+                } else {
+                    sectionUpload.classList.remove('hidden');
+                }
+            });
+        });
+
+        // Validasi Helpers
+        function setError(inputEl, errorTextId) {
+            inputEl.classList.add('border-red-500', 'bg-red-50', 'focus:ring-red-500');
+            inputEl.classList.remove('border-gray-200', 'bg-gray-50', 'focus:ring-[#007aff]', 'border-gray-300');
+            document.getElementById(errorTextId).classList.remove('hidden');
+        }
+        function clearError(inputEl, errorTextId) {
+            inputEl.classList.remove('border-red-500', 'bg-red-50', 'focus:ring-red-500');
+            inputEl.classList.add('border-gray-200', 'bg-gray-50', 'focus:ring-[#007aff]');
+            if(inputEl.id === 'upload-container') inputEl.classList.add('border-gray-300');
+            document.getElementById(errorTextId).classList.add('hidden');
+        }
+
+        // Hapus error saat mengetik
+        inputNominal.addEventListener('input', () => clearError(inputNominal, 'error-nominal'));
+        inputKategori.addEventListener('input', () => clearError(inputKategori, 'error-kategori'));
+        inputFoto.addEventListener('change', () => clearError(uploadContainer, 'error-foto'));
+
+        // Formatter Uang Rupiah
+        const formatRupiah = (angka) => {
+            return new Intl.NumberFormat('id-ID', {
+                style: 'currency',
+                currency: 'IDR',
+                minimumFractionDigits: 0
+            }).format(angka);
+        };
+
+        // Format Tanggal (Sesuai Hari Saat Submit)
+        const formatTanggal = () => {
+            const date = new Date();
+            const options = { day: 'numeric', month: 'long', year: 'numeric' };
+            return date.toLocaleDateString('id-ID', options);
+        };
+
+        // Fungsi Heuristik Tanggal: Mencari format tanggal dari OCR
+        function ekstrakTanggalDariTeks(teks) {
+            const regexAngka = /\b(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2,4})\b/g;
+            const regexTeks = /\b(\d{1,2})\s+(jan|feb|mar|apr|mei|jun|jul|agu|sep|okt|nov|des)[a-z]*\s+(\d{2,4})\b/ig;
+            
+            let match = regexTeks.exec(teks);
+            if (match) return `${match[1]} ${match[2].charAt(0).toUpperCase() + match[2].slice(1)} ${match[3]}`;
+            
+            match = regexAngka.exec(teks);
+            if (match) return `${match[1]}/${match[2]}/${match[3]}`;
+            
+            return "-";
+        }
+
+        // Fungsi Heuristik: Mencari angka berdasarkan teks IDR/Rp, atau angka terbesar
+        function ekstrakTotalDariTeks(teks) {
+            // Pola 1: IDR/Rp di depan (contoh: "IDR 150.000", "Rp. 50,000")
+            const regexDepan = /(?:IDR|Rp)\s*[^0-9]*?(\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{1,2})?|\d{4,})/gi;
+            // Pola 2: IDR/Rp di belakang (contoh: "150.000 IDR")
+            const regexBelakang = /(\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{1,2})?|\d{4,})\s*[^0-9]*?(?:IDR|Rp)/gi;
+
+            let angkaDenganMataUang = [];
+            let match;
+
+            // Kumpulkan semua angka yang memiliki IDR/Rp di depannya
+            while ((match = regexDepan.exec(teks)) !== null) {
+                angkaDenganMataUang.push(match[1]);
+            }
+            
+            // Kumpulkan semua angka yang memiliki IDR/Rp di belakangnya
+            while ((match = regexBelakang.exec(teks)) !== null) {
+                angkaDenganMataUang.push(match[1]);
+            }
+
+            // Jika ada angka yang jelas berdampingan dengan IDR/Rp
+            if (angkaDenganMataUang.length > 0) {
+                let angkaTerbesar = 0;
+                angkaDenganMataUang.forEach(str => {
+                    // Bersihkan: hapus desimal di akhir (contoh ,00 atau .00) lalu hapus semua titik/koma
+                    let stringBersih = str.replace(/[,.]\d{1,2}$/g, '').replace(/[.,]/g, '');
+                    let nominal = parseInt(stringBersih, 10);
+                    if (!isNaN(nominal) && nominal > angkaTerbesar) {
+                        angkaTerbesar = nominal;
+                    }
+                });
+                if (angkaTerbesar > 0) return angkaTerbesar;
+            }
+
+            // CADANGAN: Jika OCR tidak membaca kata "IDR", cari angka terbesar (logika lama)
+            const regexAngkaUmum = /\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{2})?|\d{4,}/g;
+            const matchesUmum = teks.match(regexAngkaUmum);
+            
+            if (!matchesUmum) return 0;
+            
+            let angkaTerbesarUmum = 0;
+            matchesUmum.forEach(m => {
+                let stringBersih = m.replace(/,00$/g, '').replace(/[.,]/g, '');
+                let nominal = parseInt(stringBersih, 10);
+                if (!isNaN(nominal) && nominal > angkaTerbesarUmum) {
+                    angkaTerbesarUmum = nominal;
+                }
+            });
+            
+            return angkaTerbesarUmum;
+        }
+
+        // Handle Image Preview di Form & Eksekusi OCR
+        inputFoto.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                // 1. Tampilkan Preview Gambar
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    imagePreview.src = event.target.result;
+                    imagePreview.classList.remove('hidden');
+                    uploadPlaceholder.classList.add('hidden');
+                }
+                reader.readAsDataURL(file);
+
+                // 2. Jalankan OCR dengan Tesseract.js
+                inputNominal.value = ''; // Reset nilai sebelumnya
+                inputNominal.disabled = true; // Kunci input sementara
+                tanggalStrukOcr = "-";
+                
+                // Tampilkan indikator loading OCR
+                ocrStatus.innerHTML = `<svg class="animate-spin h-3 w-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Memindai struk...`;
+                ocrStatus.classList.remove('hidden');
+                ocrStatus.className = 'text-xs font-medium text-[#007aff] flex items-center gap-1';
+                
+                Tesseract.recognize(
+                    file,
+                    'ind+eng', // Menggunakan bahasa Indonesia dan Inggris
+                    { logger: m => console.log(m) } // Log progress di console
+                ).then(({ data: { text } }) => {
+                    console.log("Teks hasil OCR:", text);
+                    const nominalDitemukan = ekstrakTotalDariTeks(text);
+                    tanggalStrukOcr = ekstrakTanggalDariTeks(text); // Mengambil Tanggal dari gambar
+                    
+                    inputNominal.disabled = false; // Buka kembali input
+                    
+                    if (nominalDitemukan > 0) {
+                        inputNominal.value = nominalDitemukan;
+                        clearError(inputNominal, 'error-nominal'); // Hapus peringatan error jika berhasil terisi
+                        ocrStatus.innerHTML = `<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Nominal terdeteksi (Tgl: ${tanggalStrukOcr})`;
+                        ocrStatus.className = 'text-xs font-medium text-[#34c759] flex items-center gap-1';
+                    } else {
+                        ocrStatus.innerHTML = `<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg> Gagal deteksi, isi manual`;
+                        ocrStatus.className = 'text-xs font-medium text-[#ff3b30] flex items-center gap-1';
+                    }
+                }).catch(err => {
+                    console.error("Error OCR:", err);
+                    inputNominal.disabled = false;
+                    ocrStatus.innerHTML = `Error memindai`;
+                    ocrStatus.className = 'text-xs font-medium text-[#ff3b30] flex items-center gap-1';
+                });
+            }
+        });
+
+        // Handle Form Submit
+        formTransaksi.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            // Ambil data
+            const isManual = document.querySelector('input[name="mode-input"]:checked').value === 'manual';
+            const tipe = document.querySelector('input[name="tipe"]:checked').value;
+            const nominal = parseFloat(inputNominal.value);
+            const kategori = inputKategori.value;
+            const fotoDataUrl = imagePreview.src;
+
+            let isValid = true;
+
+            // Validasi Input (Hanya validasi upload jika sedang mode scan)
+            if (!isManual && (!inputFoto.files[0] || fotoDataUrl === "")) {
+                setError(uploadContainer, 'error-foto');
+                isValid = false;
+            }
+            if (!nominal || isNaN(nominal)) {
+                setError(inputNominal, 'error-nominal');
+                isValid = false;
+            }
+            if (!kategori.trim()) {
+                setError(inputKategori, 'error-kategori');
+                isValid = false;
+            }
+
+            if (!isValid) return; // Hentikan proses jika ada input yang belum lengkap
+
+            // Buat objek transaksi
+            const transaksiBaru = {
+                id: Date.now(),
+                tanggal: formatTanggal(),
+                tanggalStruk: isManual ? "-" : tanggalStrukOcr,
+                foto: isManual ? null : fotoDataUrl,
+                tipe: tipe,
+                nominal: nominal,
+                kategori: kategori,
+                isManual: isManual
+            };
+
+            // Tambahkan ke state
+            transaksiData.push(transaksiBaru);
+
+            // Reset Form
+            formTransaksi.reset();
+            imagePreview.src = "";
+            imagePreview.classList.add('hidden');
+            uploadPlaceholder.classList.remove('hidden');
+            ocrStatus.classList.add('hidden');
+            tanggalStrukOcr = "-";
+            
+            // Reset state input agar bagian upload muncul kembali untuk transaksi selanjutnya
+            sectionUpload.classList.remove('hidden');
+
+            // Update UI
+            renderTabel();
+            updateDashboard();
+        });
+
+        // Render Tabel
+        function renderTabel() {
+            tabelBody.innerHTML = '';
+
+            if (transaksiData.length === 0) {
+                tabelBody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="px-8 py-12 text-center text-gray-400 font-medium">
+                            Belum ada transaksi yang dicatat.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            // Urutkan dari yang terbaru (meski tanggalnya sama, id pakai timestamp)
+            const dataReverse = [...transaksiData].reverse();
+
+            dataReverse.forEach(item => {
+                const isPemasukan = item.tipe === 'pemasukan';
+                const colorClass = isPemasukan ? 'text-[#34c759]' : 'text-[#ff3b30]';
+                const sign = isPemasukan ? '+' : '-';
+                const badgeBg = isPemasukan ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800';
+                const badgeText = isPemasukan ? 'Pemasukan' : 'Pengeluaran';
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-gray-50/50 smooth-transition';
+                tr.innerHTML = `
+                    <td class="px-8 py-4 whitespace-nowrap text-gray-700 font-medium">${item.tanggal}</td>
+                    <td class="px-8 py-4 whitespace-nowrap text-gray-600">${item.tanggalStruk}</td>
+                    <td class="px-8 py-4 whitespace-nowrap">
+                        ${item.isManual ? 
+                            '<span class="px-3 py-1 bg-gray-100 text-gray-600 text-xs font-semibold rounded-lg border border-gray-200">Manual</span>' :
+                            `<div class="h-12 w-12 rounded-lg overflow-hidden border border-gray-200 cursor-pointer hover:opacity-80 smooth-transition" onclick="openModal('${item.foto}')">
+                                <img src="${item.foto}" class="h-full w-full object-cover" alt="Struk">
+                            </div>`
+                        }
+                    </td>
+                    <td class="px-8 py-4 whitespace-nowrap text-gray-900 font-medium">${item.kategori}</td>
+                    <td class="px-8 py-4 whitespace-nowrap">
+                        <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${badgeBg}">
+                            ${badgeText}
+                        </span>
+                    </td>
+                    <td class="px-8 py-4 whitespace-nowrap text-right font-bold ${colorClass}">
+                        ${sign} ${formatRupiah(item.nominal)}
+                    </td>
+                `;
+                tabelBody.appendChild(tr);
+            });
+        }
+
+        // Update Dashboard & Chart
+        function updateDashboard() {
+            let totalPemasukan = 0;
+            let totalPengeluaran = 0;
+
+            transaksiData.forEach(item => {
+                if (item.tipe === 'pemasukan') totalPemasukan += item.nominal;
+                else totalPengeluaran += item.nominal;
+            });
+
+            const totalSaldo = totalPemasukan - totalPengeluaran;
+
+            // Animasi angka (sederhana langsung ganti teks)
+            document.getElementById('total-pemasukan').innerText = formatRupiah(totalPemasukan);
+            document.getElementById('total-pengeluaran').innerText = formatRupiah(totalPengeluaran);
+            
+            const elSaldo = document.getElementById('total-saldo');
+            elSaldo.innerText = formatRupiah(totalSaldo);
+            // Ubah warna saldo jika minus
+            if (totalSaldo < 0) {
+                elSaldo.classList.remove('text-gray-900');
+                elSaldo.classList.add('text-[#ff3b30]');
+            } else {
+                elSaldo.classList.remove('text-[#ff3b30]');
+                elSaldo.classList.add('text-gray-900');
+            }
+
+            updateChart(totalPemasukan, totalPengeluaran);
+        }
+
+        // Update Chart.js
+        function updateChart(pemasukan, pengeluaran) {
+            const ctx = document.getElementById('financeChart').getContext('2d');
+            const msg = document.getElementById('empty-chart-msg');
+
+            if (pemasukan === 0 && pengeluaran === 0) {
+                msg.style.display = 'flex';
+                if(financeChart) financeChart.destroy();
+                return;
+            }
+
+            msg.style.display = 'none';
+
+            if (financeChart) {
+                financeChart.destroy();
+            }
+
+            financeChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Pemasukan', 'Pengeluaran'],
+                    datasets: [{
+                        data: [pemasukan, pengeluaran],
+                        backgroundColor: [
+                            '#34c759', // Apple Green
+                            '#ff3b30'  // Apple Red
+                        ],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '75%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 20,
+                                usePointStyle: true,
+                                pointStyle: 'circle',
+                                font: {
+                                    family: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+                                    size: 13,
+                                    weight: '500'
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed !== null) {
+                                        label += formatRupiah(context.parsed);
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Fungsi Buka Tutup Modal Gambar
+        window.openModal = function(imgSrc) {
+            modalImage.src = imgSrc;
+            imageModal.classList.remove('hidden');
+            // Sedikit delay untuk memicu animasi CSS
+            setTimeout(() => {
+                imageModal.classList.remove('opacity-0');
+            }, 10);
+            document.body.style.overflow = 'hidden'; // Cegah scroll latar
+        };
+
+        closeModal.addEventListener('click', closeImageModal);
+        imageModal.addEventListener('click', function(e) {
+            if(e.target === imageModal) closeImageModal();
+        });
+
+        function closeImageModal() {
+            imageModal.classList.add('opacity-0');
+            setTimeout(() => {
+                imageModal.classList.add('hidden');
+                modalImage.src = '';
+                document.body.style.overflow = 'auto';
+            }, 300); // Sesuai durasi transisi
+        }
+
+    </script>
+</body>
+</html>
